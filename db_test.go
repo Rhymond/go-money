@@ -120,6 +120,42 @@ func TestMoney_Scan(t *testing.T) {
 	}
 }
 
+func TestMoney_ScanBytes(t *testing.T) {
+	// database/sql drivers frequently deliver text/varchar columns as []byte
+	// rather than string, so Scan must accept both.
+	DBMoneyValueSeparator = DefaultDBMoneyValueSeparator
+
+	got := &Money{}
+	if err := got.Scan([]byte("10|CAD")); err != nil {
+		t.Fatalf("Scan([]byte) error = %v", err)
+	}
+
+	want := New(10, CAD)
+	if eq, err := want.Equals(got); err != nil || !eq {
+		t.Errorf("Scan([]byte) got = %s %s, want %s %s", got.Display(), got.Currency().Code, want.Display(), want.Currency().Code)
+	}
+
+	// invalid []byte payloads must still be rejected
+	if err := (&Money{}).Scan([]byte("10")); err == nil {
+		t.Errorf("Scan([]byte) of invalid payload: expected error, got nil")
+	}
+}
+
+func TestCurrency_ScanBytes(t *testing.T) {
+	got := &Currency{}
+	if err := got.Scan([]byte("USD")); err != nil {
+		t.Fatalf("Scan([]byte) error = %v", err)
+	}
+
+	if !reflect.DeepEqual(got, currencies[USD]) {
+		t.Errorf("Scan([]byte) got %#v, want %#v", got, currencies[USD])
+	}
+
+	if err := (&Currency{}).Scan([]byte("NOPE")); err == nil {
+		t.Errorf("Scan([]byte) of unknown currency: expected error, got nil")
+	}
+}
+
 func TestCurrency_Value(t *testing.T) {
 	for code, cc := range currencies {
 		t.Run(code, func(t *testing.T) {
