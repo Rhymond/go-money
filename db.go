@@ -32,25 +32,31 @@ func (m *Money) Scan(src interface{}) error {
 	var amount Amount
 	currency := &Currency{}
 
-	// let's support string and int64
-	switch src.(type) {
+	// let's support string and []byte (database drivers commonly deliver
+	// text columns as []byte rather than string)
+	var str string
+	switch v := src.(type) {
 	case string:
-		parts := strings.Split(src.(string), DBMoneyValueSeparator)
-		if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
-			return fmt.Errorf("%#v is not valid to scan into Money; update your query to return a money.DBMoneyValueSeparator-separated pair of \"amount%scurrency_code\"", src.(string), DBMoneyValueSeparator)
-		}
-
-		if a, err := strconv.ParseInt(parts[0], 10, 64); err == nil {
-			amount = a
-		} else {
-			return fmt.Errorf("scanning %#v into an Amount: %v", parts[0], err)
-		}
-
-		if err := currency.Scan(parts[1]); err != nil {
-			return fmt.Errorf("scanning %#v into a Currency: %v", parts[1], err)
-		}
+		str = v
+	case []byte:
+		str = string(v)
 	default:
 		return fmt.Errorf("don't know how to scan %T into Money; update your query to return a money.DBMoneyValueSeparator-separated pair of \"amount%scurrency_code\"", src, DBMoneyValueSeparator)
+	}
+
+	parts := strings.Split(str, DBMoneyValueSeparator)
+	if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
+		return fmt.Errorf("%#v is not valid to scan into Money; update your query to return a money.DBMoneyValueSeparator-separated pair of \"amount%scurrency_code\"", str, DBMoneyValueSeparator)
+	}
+
+	if a, err := strconv.ParseInt(parts[0], 10, 64); err == nil {
+		amount = a
+	} else {
+		return fmt.Errorf("scanning %#v into an Amount: %v", parts[0], err)
+	}
+
+	if err := currency.Scan(parts[1]); err != nil {
+		return fmt.Errorf("scanning %#v into a Currency: %v", parts[1], err)
 	}
 
 	// allocate new Money with the scanned amount and currency
@@ -69,17 +75,21 @@ func (c Currency) Value() (driver.Value, error) {
 
 // Scan implements sql.Scanner to deserialize a Currency from a string value read from a database
 func (c *Currency) Scan(src interface{}) error {
-	var val *Currency
-	// let's support string only
-	switch src.(type) {
+	var code string
+	// let's support string and []byte (database drivers commonly deliver
+	// text columns as []byte rather than string)
+	switch v := src.(type) {
 	case string:
-		val = GetCurrency(src.(string))
+		code = v
+	case []byte:
+		code = string(v)
 	default:
 		return fmt.Errorf("%T is not a supported type for a Currency (store the Currency.Code value as a string only)", src)
 	}
 
+	val := GetCurrency(code)
 	if val == nil {
-		return fmt.Errorf("GetCurrency(%#v) returned nil", src)
+		return fmt.Errorf("GetCurrency(%#v) returned nil", code)
 	}
 
 	// copy the value
