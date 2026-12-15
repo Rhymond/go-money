@@ -333,7 +333,11 @@ func (m *Money) Allocate(rs ...int) ([]*Money, error) {
 	}
 
 	for p := 0; lo != 0; p++ {
-		ms[p].amount = mutate.calc.add(ms[p].amount, sub)
+		// Leftover pennies must not go to a party with a zero ratio.
+		if rs[p%len(rs)] == 0 {
+			continue
+		}
+		ms[p%len(ms)].amount = mutate.calc.add(ms[p%len(ms)].amount, sub)
 		lo -= sub
 	}
 

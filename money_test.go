@@ -955,3 +955,26 @@ func TestCustomUnmarshal(t *testing.T) {
 		t.Errorf("Expected %s got %s", expected, m.Display())
 	}
 }
+
+func TestAllocateZeroRatioGetsNoLeftover(t *testing.T) {
+	for _, tc := range []struct {
+		amount int64
+		ratios []int
+		want   []int64
+	}{
+		{101, []int{0, 50, 50}, []int64{0, 51, 50}},
+		{-101, []int{0, 50, 50}, []int64{0, -51, -50}},
+		{101, []int{50, 0, 50}, []int64{51, 0, 50}},
+		{101, []int{0, 0, 1}, []int64{0, 0, 101}},
+	} {
+		ms, err := New(tc.amount, USD).Allocate(tc.ratios...)
+		if err != nil {
+			t.Fatalf("Allocate(%v) error: %v", tc.ratios, err)
+		}
+		for i, m := range ms {
+			if m.Amount() != tc.want[i] {
+				t.Errorf("Allocate %d by %v: party %d = %d, want %d", tc.amount, tc.ratios, i, m.Amount(), tc.want[i])
+			}
+		}
+	}
+}
