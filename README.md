@@ -195,7 +195,7 @@ Allocation
 
 In order to split Money for parties without losing any pennies due to rounding differences, use `Split()`.
 
-After division leftover pennies will be distributed round-robin amongst the parties. This means that parties listed first will likely receive more pennies than ones that are listed later.
+After division leftover pennies will be distributed round-robin amongst the parties with a positive ratio; a party with a zero ratio receives nothing. This means that parties listed first will likely receive more pennies than ones that are listed later.
 
 ```go
 pound := money.New(100, money.GBP)

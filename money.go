@@ -289,7 +289,8 @@ func (m *Money) Split(n int) ([]*Money, error) {
 
 // Allocate returns slice of Money structs with split Self value in given ratios.
 // It lets split money by given ratios without losing pennies and as Split operations distributes
-// leftover pennies amongst the parties with round-robin principle.
+// leftover pennies amongst the parties with round-robin principle. Parties with a
+// zero ratio receive nothing, including leftover pennies.
 func (m *Money) Allocate(rs ...int) ([]*Money, error) {
 	if len(rs) == 0 {
 		return nil, errors.New("no ratios specified")
