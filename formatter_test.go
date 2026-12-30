@@ -4,6 +4,25 @@ import (
 	"testing"
 )
 
+func TestFormatter_INR(t *testing.T) {
+	formatter := GetCurrency(INR).Formatter()
+	for _, tc := range []struct {
+		amount   int64
+		expected string
+	}{
+		{100000, "₹1,000.00"},
+		{1000000, "₹10,000.00"},
+		{9999999, "₹99,999.99"},
+		{10000000, "₹1,00,000.00"},
+		{100000000, "₹10,00,000.00"},
+		{-1234567890, "-₹1,23,45,678.90"},
+	} {
+		if got := formatter.Format(tc.amount); got != tc.expected {
+			t.Errorf("Format(%d) = %q, want %q", tc.amount, got, tc.expected)
+		}
+	}
+}
+
 func TestFormatter_Format(t *testing.T) {
 	tcs := []struct {
 		fraction int

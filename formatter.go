@@ -36,7 +36,12 @@ func (f *Formatter) Format(amount int64) string {
 	}
 
 	if f.Thousand != "" {
-		for i := len(sa) - f.Fraction - 3; i > 0; i -= 3 {
+		groupSize := 3
+		// Indian rupees group the last three digits, then pairs of digits.
+		if f.Grapheme == "₹" {
+			groupSize = 2
+		}
+		for i := len(sa) - f.Fraction - 3; i > 0; i -= groupSize {
 			sa = sa[:i] + f.Thousand + sa[i:]
 		}
 	}
